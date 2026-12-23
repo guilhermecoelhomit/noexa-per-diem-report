@@ -45,6 +45,24 @@
       }
     });
     list.forEach(function (t) {
+      var hasAmount = t.amount !== null && t.amount !== undefined;
+      var hasDays = t.amountDays !== null && t.amountDays !== undefined;
+      if (hasAmount !== hasDays) {
+        errors.push("Trip " + t.number + ": fill both Amount (Per diem) and Days, or neither.");
+      }
+      if (hasAmount) {
+        var a = money.parse(t.amount);
+        if (a === null || money.compare(a, ZERO) <= 0 || money.compare(a, money.parse("9999.99")) > 0 ||
+            a.n % (10n ** BigInt(Math.max(a.s - 2, 0))) !== 0n) {
+          errors.push("Trip " + t.number + ": Amount (Per diem) must be greater than 0 and at most " +
+            "9999.99, with at most 2 decimals.");
+        }
+      }
+      if (hasDays && !(t.amountDays >= 1 && t.amountDays <= 31)) {
+        errors.push("Trip " + t.number + ": Days must be a whole number from 1 to 31.");
+      }
+    });
+    list.forEach(function (t) {
       if (!(t.days > 0)) errors.push("Trip " + t.number + ": the end date must be after the start date.");
     });
 

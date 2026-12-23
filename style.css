@@ -79,12 +79,12 @@ code { user-select: all; background: #f0eef3; padding: 4px 7px; border-radius: 6
 
 /* ---- header actions and profile dialog ---- */
 .topbar .link { border: 1px solid var(--accent); padding: 4px 12px; }
-.profile-dialog { border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; width: 360px; max-width: calc(100vw - 32px); box-shadow: 0 10px 40px rgba(40,20,60,.28); color: var(--ink); }
-.profile-dialog::backdrop { background: rgba(31,31,36,.45); }
-.profile-dialog h2 { margin: 0 0 12px; font-size: 1.1rem; color: var(--accent); }
-.profile-dialog label { margin-bottom: 10px; }
-.profile-dialog .fld { height: 36px; font-size: .95rem; }
-.profile-dialog .error { margin-top: 4px; }
+.profile-dialog, .board-dialog { border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; width: 360px; max-width: calc(100vw - 32px); box-shadow: 0 10px 40px rgba(40,20,60,.28); color: var(--ink); }
+.profile-dialog::backdrop, .board-dialog::backdrop { background: rgba(31,31,36,.45); }
+.profile-dialog h2, .board-dialog h2 { margin: 0 0 12px; font-size: 1.1rem; color: var(--accent); }
+.profile-dialog label, .board-dialog label { margin-bottom: 10px; }
+.profile-dialog .fld, .board-dialog .fld { height: 36px; font-size: .95rem; }
+.profile-dialog .error, .board-dialog .error { margin-top: 4px; }
 
 /* ---- Expenses Report: entry row and compact list ---- */
 .card.compact { padding: 10px 12px; }
@@ -360,3 +360,12 @@ body.expenses #side .entry label { font-size: 0; gap: 0; }
   body.expenses #side .total, body.perdiem #side .total { font-size: .95rem; }
   body.expenses #side .cta button.big, body.perdiem #side .cta button.big { font-size: 1.1rem; }
 }
+
+/* ---- Board fields of a trip ---- */
+#side .trips .t-board { grid-column: 2 / 6; grid-row: 5; display: flex; flex-direction: column; gap: 8px; }
+#side .trips .t-board select, #side .trips .t-board .fld { min-width: 0; }
+#side .trips .t-amount { display: flex; align-items: center; gap: 8px; }
+#side .trips .t-amount .t-perdiem { flex: 1 1 130px; width: auto; }
+#side .trips .t-amount .t-bdays { flex: 0 0 64px; width: 64px; }
+#side .trips .t-btotal { flex: 0 0 auto; min-width: 84px; text-align: right; font-weight: 600; white-space: nowrap; }
+#side .trips li.board .t-hint { grid-row: 6; }

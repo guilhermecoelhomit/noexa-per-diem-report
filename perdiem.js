@@ -5,7 +5,7 @@
   var L = window.PerDiemLogic, C = window.PerDiemCommon, api = C.api, errText = C.errText;
   var MAX_TRIPS = L.MAX_TRIPS;
   var state = { year: 0, month: 0, trips: [], busy: false, busyPreview: false, dead: false,
-    fallback: false, rateCents: null, choices: {}, profileLoaded: false, profileOk: false };
+    fallback: false, rateCents: null, choices: {}, profileLoaded: false, profileOk: false, board: false };
   var previewSeq = 0, previewTimer = null, keySeq = 0;
   var $ = function (id) { return document.getElementById(id); };
   var MSG_PROJECT = "Enter the project name.", MSG_PROJECT_BAD = "Use only letters, numbers and single spaces.";
@@ -20,7 +20,7 @@
     // Light (preview) requests lock nothing: only heavy operations (save, signature, draft) do.
     var lock = state.dead || heavyBusy();
     Array.prototype.forEach.call(document.querySelectorAll("button, select, input.fld"), function (x) {
-      if (x.closest(".profile-dialog")) return; // the dialog manages its own controls
+      if (x.closest(".profile-dialog, .board-dialog")) return; // the dialogs manage their own controls
       x.disabled = lock;
     });
     $("btn-add-trip").disabled = lock || state.trips.length >= MAX_TRIPS;
@@ -76,7 +76,8 @@
   var rows = [];
   function newTrip() {
     var d = L.defaultTripDates(state.year, state.month, state.trips);
-    return { key: ++keySeq, start: d.start, end: d.end, location: "", km: "", touched: false };
+    return { key: ++keySeq, start: d.start, end: d.end, location: "", km: "", touched: false,
+      bns: false, amount: "", amountDays: "" };
   }
   function renderSummary() {
     var ul = $("trip-summary");
@@ -111,9 +112,11 @@
       var ed = dateInput("t-end", "End date", t.end);
       var dayCount = document.createElement("span"); dayCount.className = "t-days"; dates.appendChild(dayCount);
       tripProjectControls(t, li);
+      var boardTotal = state.board ? tripBoardControls(t, li, n) : null;
       var hint = el("span", "t-hint hint-bad");
       hint.setAttribute("aria-live", "polite");
-      rows.push({ t: t, loc: loc, km: km, val: val, hint: hint, sd: sd, ed: ed, days: dayCount });
+      rows.push({ t: t, loc: loc, km: km, val: val, hint: hint, sd: sd, ed: ed, days: dayCount,
+        boardTotal: boardTotal });
       sd.addEventListener("input", function () { t.start = sd.value; tripEdited(t); });
       ed.addEventListener("input", function () { t.end = ed.value; tripEdited(t); });
       loc.addEventListener("input", function () { t.location = loc.value; loc.title = loc.value; tripEdited(t); });
@@ -144,6 +147,10 @@
       r.km.classList.toggle("invalid", r.t.touched && !L.parseKm(r.t.km).ok);
       var c = L.tripValueCents(r.t.km, state.rateCents);
       r.val.textContent = c === null ? "" : "= " + L.formatCents(c) + " €";
+      if (r.boardTotal) {
+        var bc = L.boardTotalCents(r.t);
+        r.boardTotal.textContent = bc === null ? "" : "= " + L.formatCents(bc) + " €";
+      }
     });
     var tot = $("trip-total");
     tot.textContent = "";
@@ -195,6 +202,33 @@
     inp.className = "fld t-projname"; // the name sits on its own full-width line under the toggle (only for Yes)
     li.appendChild(inp);
     sync();
+  }
+  // Board only: the goal, the per-day amount and its number of days (Total Amount = amount x days).
+  function tripBoardControls(t, li, n) {
+    li.classList.add("board");
+    var box = document.createElement("div"); box.className = "t-board";
+    var goal = document.createElement("select"); goal.className = "t-goal";
+    goal.setAttribute("aria-label", "Trip business goal of trip " + n);
+    [["", "Travel to client site"], ["bns", "Travel to client site BNS"]].forEach(function (g) {
+      var o = document.createElement("option"); o.value = g[0]; o.textContent = g[1]; goal.appendChild(o);
+    });
+    goal.value = t.bns ? "bns" : "";
+    goal.addEventListener("change", function () { t.bns = goal.value === "bns"; tripEdited(t); });
+    var line = document.createElement("div"); line.className = "t-amount";
+    var field = function (cls, label, placeholder, value, max) {
+      var x = document.createElement("input"); x.type = "text"; x.className = "fld " + cls; x.value = value;
+      x.maxLength = max; x.autocomplete = "off"; x.placeholder = placeholder;
+      x.setAttribute("inputmode", "decimal"); x.setAttribute("aria-label", label + " of trip " + n);
+      line.appendChild(x); return x;
+    };
+    var amount = field("t-perdiem", "Amount (Per diem)", "Amount (Per diem)", t.amount, 8);
+    var times = document.createElement("span"); times.textContent = "×"; line.appendChild(times);
+    var days = field("t-bdays", "Days", "Days", t.amountDays, 2);
+    var total = document.createElement("span"); total.className = "t-btotal"; line.appendChild(total);
+    amount.addEventListener("input", function () { t.amount = amount.value; tripEdited(t); });
+    days.addEventListener("input", function () { t.amountDays = days.value; tripEdited(t); });
+    box.appendChild(goal); box.appendChild(line); li.appendChild(box);
+    return total;
   }
   function comma(v) { return String(v).replace(".", ","); }
   function monthStart() { return state.year + "-" + (state.month < 10 ? "0" : "") + state.month + "-01"; }
@@ -254,6 +288,40 @@
     if (heavyBusy() || state.dead) return;
     resetTrips();
   }
+  // ---- Board: unlocked with a password, for this page load only ----
+  // The dialog exists only while it is open (the Profile dialog is the page's first <dialog>).
+  function askBoardPassword() {
+    var dlg = document.createElement("dialog"); dlg.className = "board-dialog";
+    var form = document.createElement("form");
+    var add = function (parent, tag, cls, text) {
+      var e = document.createElement(tag); if (cls) e.className = cls;
+      if (text !== undefined) e.textContent = text;
+      parent.appendChild(e); return e;
+    };
+    add(form, "h2", "", "Board");
+    var label = add(form, "label", "", "Password ");
+    var pass = add(label, "input", "fld"); pass.type = "password"; pass.id = "board-pass"; pass.autocomplete = "off";
+    var error = add(form, "div", "error", "Wrong password."); error.setAttribute("role", "alert"); error.hidden = true;
+    var actions = add(form, "div", "actions");
+    var cancel = add(actions, "button", "", "Cancel"); cancel.type = "button";
+    var unlock = add(actions, "button", "primary", "Unlock"); unlock.type = "submit";
+    dlg.appendChild(form); document.body.appendChild(dlg);
+    var close = function () { dlg.close(); dlg.remove(); };
+    cancel.addEventListener("click", close);
+    dlg.addEventListener("cancel", function () { dlg.remove(); });
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      if (!L.boardPasswordOk(pass.value)) { error.hidden = false; return; }
+      state.board = true;
+      close();
+      $("btn-board").textContent = "Board ✓";
+      renderSummary();
+      edited();
+    });
+    dlg.showModal();
+    pass.focus();
+  }
+  $("btn-board").addEventListener("click", function () { if (!state.board && !state.dead) askBoardPassword(); });
   $("month-select").addEventListener("change", onPeriodChange);
   $("year-select").addEventListener("change", onPeriodChange);
 

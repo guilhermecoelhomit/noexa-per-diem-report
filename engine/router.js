@@ -115,6 +115,34 @@
     return null;
   }
 
+  // server._board / _lenient_board: (bns, amount, days); absent or "" is not filled, wrong types are 400.
+  var AMOUNT = /^-?[0-9]+(\.[0-9]+)?$/;
+  var MAX_PER_DIEM = money.parse("9999.99");
+  function boardFields(bns, amount, days) { // nothing added to a trip without Board values
+    var o = {};
+    if (bns) o.bns = true;
+    if (amount !== null) o.amount = amount;
+    if (days !== null) o.amountDays = days;
+    return o;
+  }
+  function board(t, bad) {
+    var bns = get(t, "bns", false), amount = get(t, "amount", ""), days = get(t, "amount_days", null);
+    if (typeof bns !== "boolean" || typeof amount !== "string") throw bad;
+    if (days !== null && !(typeof days === "number" && Number.isInteger(days))) throw bad;
+    if (amount && !AMOUNT.test(amount)) throw bad;
+    return boardFields(bns, amount || null, days);
+  }
+  function lenientBoard(t, bad) {
+    var bns = get(t, "bns", false), amount = get(t, "amount", ""), days = get(t, "amount_days", null);
+    var wholeOrText = days === null || typeof days === "string" || (typeof days === "number" && Number.isInteger(days));
+    if (typeof bns !== "boolean" || typeof amount !== "string" || !wholeOrText) throw bad;
+    var a = AMOUNT.test(amount) ? money.parse(amount) : null;
+    var ok = a !== null && money.compare(a, { n: 0n, s: 0 }) > 0 && money.compare(a, MAX_PER_DIEM) <= 0 &&
+      /^-?[0-9]+(\.[0-9]{0,2}0*)?$/.test(amount);
+    return boardFields(bns, ok ? amount : null,
+      typeof days === "number" && days >= 1 && days <= 31 ? days : null);
+  }
+
   function parseTrips(body) {
     var raw = field(body, "trips");
     if (!Array.isArray(raw) || !raw.length) throw new ApiError(400, "Invalid trip list.");
@@ -136,7 +164,8 @@
       if (!location) throw bad;
       var d = money.parse(kt);
       if (d === null || Math.abs(adjusted(d)) > 9) throw bad;
-      return { number: i + 1, start: start, days: days, location: location, km: kt, project: project };
+      return Object.assign({ number: i + 1, start: start, days: days, location: location, km: kt,
+                             project: project }, board(t, bad));
     });
   }
 
@@ -167,8 +196,8 @@
       var start = day(t, "start"), end = day(t, "end");
       var days = start && end && dates.daysBetween(dates.parseIso(start), dates.parseIso(end)) > 0
         ? dates.daysBetween(dates.parseIso(start), dates.parseIso(end)) : null;
-      return { number: i + 1, start: start, days: days, location: text(t, "location"), km: km,
-               project: text(t, "project"), endHint: end };
+      return Object.assign({ number: i + 1, start: start, days: days, location: text(t, "location"), km: km,
+                             project: text(t, "project"), endHint: end }, lenientBoard(t, bad));
     });
   }
 

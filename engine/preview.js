@@ -70,7 +70,7 @@
     "  <table class=\"tb\" style=\"--k: $fit\">",
     "    <tr><th>Nº</th><th>Date</th><th>Company</th><th>Location(s)</th><th>Trip Business Goal</th><th>Start Date</th><th>#Nr Days</th><th>Specific Project?</th><th>Project</th><th class=\"r\">Amount (Per diem)</th><th class=\"r\">Total Amount</th><th class=\"r\">Nº Km</th><th class=\"r\">Unit €</th><th class=\"r\">Total €</th></tr>",
     "$rows",
-    "    <tr class=\"tot\"><td colspan=\"10\">Totals</td><td class=\"r\"></td><td class=\"r\">$total_km</td><td></td><td class=\"r\">$total_trips_eur €</td></tr>",
+    "    <tr class=\"tot\"><td colspan=\"10\">Totals</td><td class=\"r\">$total_amount</td><td class=\"r\">$total_km</td><td></td><td class=\"r\">$total_trips_eur €</td></tr>",
     "  </table>",
     "  <table class=\"sum\">",
     "    <tr><td>Total debited to Projects</td><td class=\"r\">$debited €</td></tr>",
@@ -168,27 +168,35 @@
     var rate = cfg.unit_rate;
     var rateText = money.format(money.cents(rate));
 
-    var kmList = [], tripCents = [], cells = trips.map(function (t) {
+    var kmList = [], tripCents = [], amountCents = [], cells = trips.map(function (t) {
       var hasKm = t.km !== null && t.km !== undefined;
       var end = endOf(t), start = t.start ? dates.parseIso(t.start) : null;
       var cents = hasKm ? money.cents(t.km, rate) : 0;
       if (hasKm) kmList.push(money.parse(t.km));
       tripCents.push(cents);
+      var has = t.amount !== null && t.amount !== undefined;
+      var perDiem = has ? money.cents(t.amount) : 0;
+      var total = has && t.amountDays !== null && t.amountDays !== undefined ? perDiem * t.amountDays : 0;
+      amountCents.push(total);
       return [
         [String(t.number), ""], [end ? fmtDate(end) : "", ""], [cfg.company, ""], [t.location, ""],
-        [cfg.goal, ""], [start ? fmtDate(start) : "", ""],
+        [t.bns ? cfg.goal + " BNS" : cfg.goal, ""], [start ? fmtDate(start) : "", ""],
         [t.days !== null && t.days !== undefined ? String(t.days) : "", ""],
         [t.project ? "Yes" : "No", ""], [t.project, ""],
-        ["", R], ["", R],
+        [has ? money.format(perDiem) : "", R], [total ? money.format(total) : "", R],
         [hasKm ? money.format(money.cents(t.km)) : "", R], [rateText, R],
         [hasKm ? money.format(cents) : "", R]
       ];
     });
     var totalKm = money.format(decCents(sumDecimals(kmList)));
-    var totalEur = 0, debited = 0;
-    trips.forEach(function (t, i) { totalEur += tripCents[i]; if (t.project) debited += tripCents[i]; });
-    var receivable = totalEur;
-    var totalsRow = ["", "", "", "", "", "", "", "", "", "", "", totalKm, "", money.format(totalEur) + " €"];
+    var totalEur = 0, totalAmount = 0, debited = 0;
+    trips.forEach(function (t, i) {
+      totalEur += tripCents[i]; totalAmount += amountCents[i];
+      if (t.project) debited += tripCents[i] + amountCents[i];
+    });
+    var receivable = totalEur + totalAmount;
+    var amountText = totalAmount ? money.format(totalAmount) + " €" : "";
+    var totalsRow = ["", "", "", "", "", "", "", "", "", "", amountText, totalKm, "", money.format(totalEur) + " €"];
     var fit = fitScale(cells.map(function (row) { return row.map(function (c) { return c[0]; }); }).concat([totalsRow]));
     return {
       monthLabel: MONTHS_FULL[month - 1] + " " + year,
@@ -199,6 +207,7 @@
       htmlCells: cells,
       fit: fit,
       totalKm: totalKm,
+      totalAmount: amountText,
       totalEur: money.format(totalEur),
       debited: money.format(debited),
       notDebited: money.format(receivable - debited),
@@ -221,6 +230,7 @@
       rows: m.htmlCells.map(tr).join("\n"),
       total_km: m.totalKm,
       total_trips_eur: m.totalEur,
+      total_amount: m.totalAmount,
       debited: m.debited,
       not_debited: m.notDebited,
       receivable: m.receivable,

@@ -57,6 +57,14 @@
       trips: trips.map(function (t, i) {
         var o = {};
         Object.keys(t).forEach(function (k) { o[k] = t[k]; });
+        // Board fields: sent only when filled; an unparseable value goes raw (the server refuses it).
+        delete o.amountDays; delete o.amount; delete o.bns;
+        if (t.bns) o.bns = true;
+        if (filled(t.amount)) {
+          var c = parseAmount(t.amount);
+          o.amount = c === null ? t.amount.trim() : centsToApi(c);
+        }
+        if (filled(t.amountDays)) o.amount_days = parseDays(t.amountDays) || t.amountDays.trim();
         o.number = i + 1; // numbers are the position in the list (the server assigns them the same way)
         o.project = tripProject(choices, t);
         o.location = clean(t.location);
@@ -139,6 +147,29 @@
     }
     return out;
   }
+  // ---- Board option (BNS goal, Amount (Per diem) x its own number of days) ----
+  var MSG_BOARD_BOTH = "Fill both Amount (Per diem) and Days, or neither.";
+  var MSG_BOARD_AMOUNT = "Amount (Per diem) must be greater than 0 and at most 9999.99, with at most 2 decimals.";
+  var MSG_BOARD_DAYS = "Days must be a whole number from 1 to 31.";
+  // Hides the Board fields from everyday use only: the page's code is readable by anyone.
+  function boardPasswordOk(s) { return s === "Board2027"; }
+  function filled(v) { return typeof v === "string" && v.trim() !== ""; }
+  function parseDays(v) {
+    if (!filled(v) || !/^\d{1,2}$/.test(v.trim())) return null;
+    var n = parseInt(v, 10);
+    return n >= 1 && n <= 31 ? n : null;
+  }
+  function boardIssues(t) {
+    var a = filled(t.amount), d = filled(t.amountDays), out = [];
+    if (a !== d) out.push(MSG_BOARD_BOTH);
+    if (a && parseAmount(t.amount) === null) out.push(MSG_BOARD_AMOUNT);
+    if (d && parseDays(t.amountDays) === null) out.push(MSG_BOARD_DAYS);
+    return out;
+  }
+  function boardTotalCents(t) {
+    var c = filled(t.amount) ? parseAmount(t.amount) : null, d = parseDays(t.amountDays);
+    return c === null || d === null ? null : c * d;
+  }
   function tripIssues(t, year, month) {
     t = t || {};
     var out = [];
@@ -146,7 +177,7 @@
     if (!locationOk(t.location)) out.push(MSG_LOCATION);
     var k = parseKm(t.km);
     if (!k.ok) out.push(k.message);
-    return out;
+    return out.concat(boardIssues(t));
   }
   // Index pairs [i, j] (i < j) of trips with valid dates that overlap or share a day.
   function overlapPairs(trips) {
@@ -209,7 +240,7 @@
     for (var i = 0; i < trips.length; i++) {
       var h = kmHalfUnits(trips[i].km), c = tripValueCents(trips[i].km, rateCents);
       if (h === null || c === null) return null;
-      half += h; cents += c;
+      half += h; cents += c + (boardTotalCents(trips[i]) || 0);
     }
     return { kmHalf: half, km: half % 2 ? Math.floor(half / 2) + ".5" : String(half / 2), cents: cents };
   }
@@ -378,6 +409,7 @@
     parseKm: parseKm, kmDisplay: kmDisplay, daysBetween: daysBetween, overlapPairs: overlapPairs,
     msgOverlap: msgOverlap, dateIssues: dateIssues, defaultTripDates: defaultTripDates, MAX_TRIPS: MAX_TRIPS, rateToCents: rateToCents, tripValueCents: tripValueCents,
     locationOk: locationOk,
+    boardPasswordOk: boardPasswordOk, boardTotalCents: boardTotalCents,
     tripIssues: tripIssues, tripsIssues: tripsIssues, tripsTotals: tripsTotals
   };
   root.PerDiemLogic = api;

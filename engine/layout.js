@@ -111,6 +111,7 @@
       row.forEach(function (s, j) { maxW[j] = Math.max(maxW[j], cellW(s, false, ftd) + 4); });
     });
     var totals = { 11: m.totalKm, 13: m.totalEur + " €" };
+    if (m.totalAmount) totals[10] = m.totalAmount;
     Object.keys(totals).forEach(function (j) { maxW[j] = Math.max(maxW[j], cellW(totals[j], true, ftd) + 4); });
     var sumMax = maxW.reduce(function (a, b) { return a + b; }, 0);
     var colX = [X0], acc = 0;
@@ -142,6 +143,7 @@
     y += 5;
     var tb = y + td.base;
     text("Totals", X0 + 2, tb, ftd, true, "black");
+    if (totals[10]) textRight(totals[10], colX[11] - 2, tb, ftd, true, "black");
     textRight(totals[11], colX[12] - 2, tb, ftd, true, "black");
     textRight(totals[13], colX[14] - 2, tb, ftd, true, "black");
     y += td.height + 5;
