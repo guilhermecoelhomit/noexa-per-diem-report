@@ -28,7 +28,7 @@
     form.id = "lock-form";
     form.className = "card";
     var field = make("input", make("label", form, { textContent: "Password" }),
-      { id: "lock-password", className: "fld", type: "password", autocomplete: "current-password" });
+      { id: "lock-password", className: "fld", type: "password", autocomplete: "off" });
     var enter = make("button", form, { type: "submit", className: "primary", textContent: "Enter" });
     var error = make("p", form, { id: "lock-error", className: "note warning" });
     error.setAttribute("role", "alert");

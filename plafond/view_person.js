@@ -325,7 +325,9 @@
       el("td", line[0], tr);
       [line[1].plafond, line[1].presented, line[1].deviation].forEach(function (cents, column) {
         var cell = el("td", calc.formatEuros(cents), tr, "num"); // whole euros
+        // the deviation in its two colours; a negative figure elsewhere in red, as in the PDF
         if (column === 2) cell.className = toned(cents);
+        else if (cents < 0) cell.className = "num negative";
       });
     });
     el("p", "Current month: January to " + MONTHS[month - 1] + ". Phone is not included.", summaryCard, "note");
