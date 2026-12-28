@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plafond Control</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="plafond.css">
+</head>
+<body class="plafond">
+<header class="topbar">
+  <img class="logo" src="noexa-logo.png" alt="NoeXa">
+  <span class="topbar-sep"></span>
+  <h1>Plafond Control</h1>
+  <div class="toolbar">
+    <button id="btn-choose" class="primary" type="button" hidden>Choose Finance folder</button>
+    <button id="btn-reload" type="button" hidden>Reload</button>
+  </div>
+  <a class="home-link" href="index.html">← Home</a>
+  <nav id="nav" aria-label="Screens"></nav>
+</header>
+<div id="conflicts" class="banner" role="alert" hidden></div>
+<main class="plafond-main">
+  <p id="status" role="status">Loading…</p>
+  <div id="message" class="error" role="alert" hidden></div>
+  <div id="warnings" class="confirm" hidden></div>
+  <div id="view"></div>
+</main>
+<script src="engine/frame_notice.js"></script>
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="vendor/fontkit.umd.min.js"></script>
+<script src="engine/assets.js"></script>
+<script src="engine/fonts.js"></script>
+<script src="engine/pdf_draw.js"></script>
+<script src="engine/download.js"></script>
+<script src="engine/filenames.js"></script>
+<script src="plafond/lock.js"></script>
+<script src="plafond/reader.js"></script>
+<script src="plafond/folder.js"></script>
+<script src="plafond/calc.js"></script>
+<script src="plafond/store.js"></script>
+<script src="plafond/pdf.js"></script>
+<script src="plafond/view_overview.js"></script>
+<script src="plafond/view_people.js"></script>
+<script src="plafond/view_person.js"></script>
+<script src="plafond/app.js"></script>
+<script type="module">
+import * as pdfjs from "./vendor/pdf.min.mjs";
+await PlafondControl.lock.open({ document: document, window: window });
+PlafondControl.app.create({ document: document, window: window, today: new Date(), pdfjs: pdfjs }).start();
+</script>
+</body>
+</html>
