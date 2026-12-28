@@ -89,13 +89,12 @@ td.unread { background: #ffedb8; box-shadow: inset 0 0 0 1px #d99a00; }
 /* Monthly plafond: the look of Real Presented. A field reads as a figure until it is pointed at or typed in.
    Room for 99999,99 in the field with the Fill button beside it; a narrow window scrolls the table. */
 #person-plafond th, #person-plafond td, #person-presented th, #person-presented td { white-space: nowrap; }
-#person-plafond td .fld.money { display: block; min-width: 116px; width: calc(100% + 8px); height: 18px; margin: 0 -4px; padding: 0 3px; text-align: right; font-size: .85rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 16px; border: 1px solid transparent; border-radius: 4px; background: transparent; }
+#person-plafond td .fld.money { display: block; min-width: 76px; width: calc(100% - 32px); height: 18px; margin: 0 -4px 0 36px; padding: 0 3px; text-align: right; font-size: .85rem; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 16px; border: 1px solid transparent; border-radius: 4px; background: transparent; }
 #person-plafond td .fld.money:hover, #person-plafond td .fld.money:focus { border-color: #d6d2dc; background: #fff; }
 #person-plafond td .fld.money.invalid { border-color: #c0392b; background: #fdecec; }
-/* beside the amount and over the field's empty left side, so that it takes no height; shown for the cell
-   being worked on only */
+/* in the room left of the field, never over it, and taking no height; shown for the cell being worked on only */
 td.edit { position: relative; }
-td.edit .fill { visibility: hidden; position: absolute; left: 4px; top: 50%; transform: translateY(-50%); padding: 0 3px; font-size: .68rem; line-height: 16px; white-space: nowrap; }
+td.edit .fill { visibility: hidden; position: absolute; left: 2px; width: 38px; overflow: hidden; top: 50%; transform: translateY(-50%); padding: 0 3px; font-size: .68rem; line-height: 16px; white-space: nowrap; }
 td.edit:focus-within .fill { visibility: visible; }
 #manual-form { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-top: 10px; }
 #manual-form label { flex: 0 1 150px; }
