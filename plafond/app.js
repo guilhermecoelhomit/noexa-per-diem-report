@@ -42,6 +42,8 @@
     corrupt: "Your change was saved, but the file is not valid now. " + DAMAGED,
     absent: "Your change was saved, but PlafondControl.json is no longer in this folder. Press Reload."
   };
+  var FOLDER_GONE = "The folder used last time is no longer there. Choose the Finance folder again.";
+  var NOT_ALLOWED = "The browser was not allowed to use that folder. Press the button again, or choose a folder.";
   var FOLDER_NAMES = { perdiem: ["Per Diem Reports", "Per Diem"], expenses: ["Expense Reports", "Expenses"] };
 
   function create(env) {
@@ -51,6 +53,8 @@
     var held = null, idle = []; // the press of a button under way; who waits for the saves to end
     var files = [], params = {}, drawn = null, queue = Promise.resolve(), running = 0, picking = false;
     var app = { state: state, view: DEFAULT_VIEW, today: env.today };
+    var memory = space.memory.create(win);
+    var last = null; // the folder of an earlier visit, while the browser still has to allow it
     // without it pdf.js cannot start, and every report would read as "unreadable"
     env.pdfjs.GlobalWorkerOptions.workerSrc = "vendor/pdf.worker.min.mjs";
 
@@ -175,6 +179,7 @@
       });
       banner("warnings", state.warnings);
       $("btn-reload").hidden = !state.root;
+      buttons();
       menu();
       var box = $("view"), kept = focused(box);
       app.redrawing = true;
@@ -197,6 +202,11 @@
     function buttons() {
       $("btn-choose").disabled = running > 0 || picking;
       $("btn-reload").disabled = running > 0;
+      $("btn-reopen").hidden = !last || !!state.root;
+      $("btn-reopen").disabled = running > 0 || picking;
+      $("btn-reopen").textContent = last ? "Open " + last.name : "";
+      // one button stands out: opening the folder of last time, when that is on offer
+      $("btn-choose").classList.toggle("primary", $("btn-reopen").hidden);
     }
 
     // One load or save at a time: each starts from what the one before left.
@@ -280,6 +290,8 @@
       state.stamp = loaded.stamp;
       state.index = folder.index(files, state.data.people);
       render();
+      // only a folder that could be used is kept for the next visit
+      await memory.save(rootHandle);
     }
 
     async function open() {
@@ -301,6 +313,47 @@
         params = params.id ? { id: params.id, year: params.year, month: params.month } : {};
         return loadFolder(picked);
       });
+    }
+
+    // The folder of an earlier visit: opened at once when the browser still allows it, else one press away.
+    async function remembered() {
+      var handle = await memory.load(), permission;
+      if (!handle || state.root || picking) return;
+      try {
+        permission = await handle.queryPermission({ mode: "readwrite" });
+      } catch (e) {
+        return;
+      }
+      if (state.root || picking) return;
+      if (permission === "granted") return enqueue(function () { return openRemembered(handle); });
+      last = handle;
+      buttons();
+    }
+
+    async function openRemembered(handle) {
+      try {
+        await handle.values()[Symbol.asyncIterator]().next();
+      } catch (e) {
+        if (e.name !== "NotFoundError") return message(NO_FOLDER);
+        last = null;
+        buttons();
+        await memory.forget();
+        return message(FOLDER_GONE);
+      }
+      return loadFolder(handle);
+    }
+
+    async function reopen() {
+      var handle = last, permission;
+      message("");
+      try {
+        // before anything else is awaited: the browser asks only while the press is fresh
+        permission = await handle.requestPermission({ mode: "readwrite" });
+      } catch (e) {
+        permission = "denied";
+      }
+      if (permission !== "granted") return message(NOT_ALLOWED);
+      await enqueue(function () { return openRemembered(handle); });
     }
 
     function reload() {
@@ -342,7 +395,9 @@
       $("btn-choose").hidden = false;
       $("btn-choose").addEventListener("click", open);
       $("btn-reload").addEventListener("click", reload);
+      $("btn-reopen").addEventListener("click", reopen);
       win.addEventListener("beforeunload", leaving);
+      remembered();
     }
 
     reset(null);
