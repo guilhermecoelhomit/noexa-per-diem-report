@@ -111,7 +111,14 @@
       var year = Number(params.month.slice(0, 4)), month = Number(params.month.slice(5));
       body.textContent = "";
       people.forEach(function (person) {
-        var row = el("tr", "", body), name = el("button", person.name, el("td", "", row), "link");
+        var row = el("tr", "", body), who = el("td", "", row);
+        if (KINDS.some(function (k) { return statusOf(person, k.kind, year, month) === "missing"; })) {
+          var sign = el("span", "\u26a0", who, "missing-sign");
+          sign.title = "Report missing";
+          sign.setAttribute("role", "img");
+          sign.setAttribute("aria-label", "Report missing");
+        }
+        var name = el("button", person.name, who, "link");
         name.type = "button";
         name.addEventListener("click", function () {
           if (!space.views.person) return;
@@ -144,7 +151,7 @@
       el("p", "No people yet. Add them on the People screen.", card, "empty");
       input.disabled = true;
     } else {
-      var table = el("table", "", card), titles = el("tr", "", el("thead", "", table));
+      var table = el("table", "", card, "overview-table"), titles = el("tr", "", el("thead", "", table));
       el("th", "Name", titles);
       KINDS.forEach(function (k) { el("th", k.title, titles); });
       var body = el("tbody", "", table);
