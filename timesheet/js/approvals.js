@@ -28,6 +28,42 @@
     return canvas.toDataURL("image/png");
   }
 
+  async function readFile(PDFLib, entry) {
+    var file = await entry.getFile(), bytes = new Uint8Array(await file.arrayBuffer()), sheetFile = await pdf.read(PDFLib, bytes);
+    return { bytes: bytes, data: sheetFile.data, approved: sheetFile.approved, modified: file.lastModified };
+  }
+
+  // what has been approved, by content: a correction is pending again, whatever its name
+  async function approvedSheets(PDFLib, dir) {
+    var keys = new Set();
+    try {
+      var done = await dir.getDirectoryHandle(DONE);
+      for await (var entry of done.values()) {
+        if (entry.kind !== "file" || !/\.pdf$/i.test(entry.name)) continue;
+        try {
+          var file = await readFile(PDFLib, entry);
+          if (file.approved) keys.add(JSON.stringify(file.data));
+        } catch (e) { /* empty, broken or not one of ours: it approves nothing */ }
+      }
+    } catch (e) { /* nothing approved yet */ }
+    return keys;
+  }
+
+  // -> the timesheets of the folder still to be approved, by name
+  async function pending(PDFLib, dir) {
+    var list = [], done = await approvedSheets(PDFLib, dir);
+    for await (var entry of dir.values()) {
+      if (entry.kind !== "file" || !/\.pdf$/i.test(entry.name)) continue;
+      try {
+        var file = await readFile(PDFLib, entry);
+        if (!file.approved && !done.has(JSON.stringify(file.data))) {
+          list.push({ name: entry.name, bytes: file.bytes, data: file.data, modified: file.modified, inFolder: true });
+        }
+      } catch (e) { /* not one of ours, or not readable */ }
+    }
+    return list.sort(function (a, b) { return a.name.localeCompare(b.name); });
+  }
+
   function create(o) {
     var doc = o.document, win = o.window, PDFLib = o.PDFLib, store = o.memory || memory.create(win);
     var openUrl = o.open || function (url) { win.location.href = url; };
@@ -92,46 +128,17 @@
       $("preview-card").hidden = true;
     }
 
-    async function readFile(entry) {
-      var file = await entry.getFile(), bytes = new Uint8Array(await file.arrayBuffer()), sheetFile = await pdf.read(PDFLib, bytes);
-      return { bytes: bytes, data: sheetFile.data, approved: sheetFile.approved, modified: file.lastModified };
-    }
-
-    // what has been approved, by content: a correction is pending again, whatever its name
-    async function approvedSheets() {
-      var keys = new Set();
-      try {
-        var done = await dir.getDirectoryHandle(DONE);
-        for await (var entry of done.values()) {
-          if (entry.kind !== "file" || !/\.pdf$/i.test(entry.name)) continue;
-          try {
-            var file = await readFile(entry);
-            if (file.approved) keys.add(JSON.stringify(file.data));
-          } catch (e) { /* empty, broken or not one of ours: it approves nothing */ }
-        }
-      } catch (e) { /* nothing approved yet */ }
-      return keys;
-    }
-
     async function scan() {
-      var list = [], done = await approvedSheets();
+      var list = [];
       clearPreview();
       try {
-        for await (var entry of dir.values()) {
-          if (entry.kind !== "file" || !/\.pdf$/i.test(entry.name)) continue;
-          try {
-            var file = await readFile(entry);
-            if (!file.approved && !done.has(JSON.stringify(file.data))) {
-              list.push({ name: entry.name, bytes: file.bytes, data: file.data, modified: file.modified, inFolder: true });
-            }
-          } catch (e) { /* not one of ours, or not readable */ }
-        }
+        list = await pending(PDFLib, dir);
       } catch (e) {
         note("The folder could not be read. Choose it again.", true);
       }
       // what was approved in this visit stays on screen for the email
       var approved = found.filter(function (item) { return item.signed; });
-      found = approved.concat(list.sort(function (a, b) { return a.name.localeCompare(b.name); }));
+      found = approved.concat(list);
       render();
     }
 
@@ -277,5 +284,5 @@
       setSignature: setSignature, idle: function () { return work; } };
   }
 
-  return { create: create };
+  return { create: create, pending: pending };
 });

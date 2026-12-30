@@ -17,7 +17,7 @@
     <label>Month <select id="month"></select></label>
     <label>Year <select id="year"></select></label>
   </div>
-  <a class="home-link" href="approvals.html">Approvals</a>
+  <a class="home-link" id="open-approvals" href="approvals.html">Approvals</a>
   <a class="home-btn-link" href="../index.html">← Home</a>
 </header>
 <main>
@@ -60,6 +60,7 @@
 <script src="js/folder.js"></script>
 <script src="js/pdf.js"></script>
 <script src="js/consultant.js"></script>
+<script src="js/badge.js"></script>
 <script>
 Timesheet.consultant.create({ document: document, window: window, today: new Date(), PDFLib: PDFLib, fontkit: fontkit }).start();
 </script>
