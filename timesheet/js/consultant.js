@@ -103,17 +103,15 @@
         var data = sheet.data(fields, month);
         var bytes = await pdf.build(o.PDFLib, o.fontkit, data);
         var name = sheet.fileName(data.consultant, data.year, data.month);
+        var written = null;
         if (allowed) {
-          try {
-            var written = await folder.writeNew(target, name, bytes);
-            typed = false;
-            message("✓ Saved to " + target.name + ": " + written);
-            return;
-          } catch (e) { allowed = false; }
+          try { written = await folder.writeNew(target, name, bytes); } catch (e) { /* said below */ }
         }
-        await folder.save(win, bytes, name);
+        // the consultant always keeps a copy, still to be approved
+        await folder.save(win, bytes, written || name);
         typed = false;
-        if (target) message("Could not save to " + target.name + ". The PDF was downloaded instead: send it to your manager.", true);
+        if (written) message("✓ Sent for approval to " + target.name + ". Your copy was downloaded: " + written);
+        else if (target) message("Could not save to " + target.name + ". The PDF was downloaded: send it to your manager.", true);
         else message("✓ PDF downloaded: " + name);
       } catch (e) {
         message("The PDF could not be generated. Reload the page and try again.", true);
