@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timesheet Approvals</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="timesheet.css">
+</head>
+<body class="ts">
+<header class="topbar">
+  <img class="logo" src="../noexa-logo.png" alt="NoeXa">
+  <span class="topbar-sep"></span>
+  <h1>Timesheet Approvals</h1>
+  <a class="home-link" href="index.html">← Timesheet</a>
+</header>
+<main>
+  <p id="status" role="status"></p>
+  <div id="view">
+    <section class="card">
+      <div class="card-head"><h2>My signature</h2></div>
+      <div class="sig-row">
+        <div class="sig-preview-box"><img id="sig-img" alt="My signature" hidden><span id="sig-none">No signature yet</span></div>
+        <input id="sig-file" type="file" accept="image/png,image/jpeg" hidden>
+        <button id="btn-sig" type="button">Upload signature</button>
+        <button id="btn-sig-delete" type="button" hidden>Delete signature</button>
+      </div>
+      <p id="sig-error" class="hint-bad"></p>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Timesheets</h2>
+        <button id="btn-reopen" class="primary" type="button" hidden>Reopen folder</button>
+        <button id="btn-folder" type="button" hidden>Choose my folder</button>
+        <button id="btn-reload" type="button" hidden>Reload</button>
+        <button id="btn-add" type="button">Open a PDF</button>
+        <input id="pdf-file" type="file" accept="application/pdf" multiple hidden>
+      </div>
+      <p class="count">You can also drop PDFs on this page.</p>
+      <table><thead><tr><th>Consultant</th><th>Month</th><th>Hours</th><th></th></tr></thead><tbody id="list"></tbody></table>
+      <p id="empty" class="count">Nothing to approve.</p>
+      <p id="note" role="status"></p>
+    </section>
+    <section class="card" id="preview-card" hidden><iframe id="preview" title="Preview of the timesheet"></iframe></section>
+  </div>
+</main>
+<script src="../vendor/pdf-lib.min.js"></script>
+<script src="../engine/assets.js"></script>
+<script src="../engine/fonts.js"></script>
+<script src="../engine/pdf_draw.js"></script>
+<script src="../engine/download.js"></script>
+<script src="js/calendar.js"></script>
+<script src="js/sheet.js"></script>
+<script src="js/memory.js"></script>
+<script src="js/folder.js"></script>
+<script src="js/pdf.js"></script>
+<script src="js/lock.js"></script>
+<script src="js/approvals.js"></script>
+<script>
+Timesheet.lock.open({ document: document, window: window }).then(function () {
+  return Timesheet.approvals.create({ document: document, window: window, PDFLib: PDFLib }).start();
+});
+</script>
+</body>
+</html>

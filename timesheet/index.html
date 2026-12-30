@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self' data: blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timesheet Report</title>
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="timesheet.css">
+</head>
+<body class="ts">
+<header class="topbar">
+  <img class="logo" src="../noexa-logo.png" alt="NoeXa">
+  <span class="topbar-sep"></span>
+  <h1>Timesheet Report</h1>
+  <div class="period">
+    <label>Month <select id="month"></select></label>
+    <label>Year <select id="year"></select></label>
+  </div>
+  <a class="home-link" href="approvals.html">Approvals</a>
+  <a class="home-btn-link" href="../index.html">← Home</a>
+</header>
+<main>
+  <section class="card">
+    <div class="fields">
+      <label>Customer <input id="f-customer" class="fld" maxlength="80" autocomplete="off"></label>
+      <label>Project <input id="f-project" class="fld" maxlength="80" autocomplete="off"></label>
+      <label>Consultant <input id="f-consultant" class="fld" maxlength="80" autocomplete="name"></label>
+      <label>Representative <input id="f-representative" class="fld" maxlength="80" autocomplete="off"></label>
+      <label>Position <input id="f-position" class="fld" maxlength="80" autocomplete="off"></label>
+      <label>NoeXa manager <input id="f-manager" class="fld" maxlength="80" autocomplete="off"></label>
+    </div>
+    <p class="facts"><span>Period <strong id="period"></strong></span><span>Date <strong id="date"></strong></span><span>Total Hours Worked <strong id="total"></strong></span></p>
+  </section>
+  <section class="card">
+    <div class="card-head"><h2>Days</h2><span class="count">Tab accepts the grey suggestion</span><button id="btn-fill" type="button">Fill month</button></div>
+    <table>
+      <thead><tr><th>Days</th><th>Week Day</th><th>Hours Worked</th><th>Activities description</th></tr></thead>
+      <tbody id="days"></tbody>
+    </table>
+  </section>
+</main>
+<footer class="bar">
+  <div class="bar-text">
+    <p id="missing" class="hint-bad"></p>
+    <p id="done" role="status"></p>
+  </div>
+  <button id="btn-folder" type="button" hidden>Choose manager folder</button>
+  <button id="btn-generate" class="primary" type="button">Generate PDF</button>
+</footer>
+<script src="../vendor/pdf-lib.min.js"></script>
+<script src="../vendor/fontkit.umd.min.js"></script>
+<script src="../engine/assets.js"></script>
+<script src="../engine/fonts.js"></script>
+<script src="../engine/pdf_draw.js"></script>
+<script src="../engine/download.js"></script>
+<script src="js/calendar.js"></script>
+<script src="js/sheet.js"></script>
+<script src="js/memory.js"></script>
+<script src="js/folder.js"></script>
+<script src="js/pdf.js"></script>
+<script src="js/consultant.js"></script>
+<script>
+Timesheet.consultant.create({ document: document, window: window, today: new Date(), PDFLib: PDFLib, fontkit: fontkit }).start();
+</script>
+</body>
+</html>

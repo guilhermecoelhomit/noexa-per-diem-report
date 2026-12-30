@@ -1,0 +1,47 @@
+/* Timesheet Report, on top of style.css: an ordinary page that scrolls, with the actions always at hand. */
+html, body { height: auto; min-height: 100%; overflow: visible; }
+.topbar { position: sticky; top: 0; z-index: 3; }
+body.ts { min-height: 100vh; }
+input.fld { scroll-margin: 70px 0; }
+.topbar .period { display: flex; gap: 10px; margin-left: 20px; }
+.topbar .home-btn-link { color: var(--accent); font-weight: 600; text-decoration: none; }
+.topbar .home-link { margin-left: auto; }
+body.ts main { width: 100%; max-width: 1000px; margin: 0 auto; padding: 12px 24px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.card { background: #fff; }
+.fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px 12px; }
+.fields .fld { height: 34px; font-size: .95rem; }
+.facts { display: flex; flex-wrap: wrap; gap: 6px 28px; margin: 10px 0 0; font-size: .85rem; color: var(--muted); }
+.facts strong { color: var(--ink); font-variant-numeric: tabular-nums; }
+.card-head { gap: 12px; }
+.card-head .count { flex: 1; text-align: right; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th { text-align: left; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 4px 8px; border-bottom: 1px solid var(--line); }
+td { padding: 2px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td:last-child { width: 100%; }
+td .h { width: 80px; }
+tr.off { background: #ece4f0; }
+tr.off td:nth-child(2) { font-weight: 600; color: var(--accent); }
+input::placeholder { color: #b4b1bb; }
+.bar { position: sticky; bottom: 0; display: flex; align-items: center; gap: 10px; padding: 10px 24px; background: #fff; border-top: 1px solid var(--line); }
+.bar-text { flex: 1; min-width: 0; }
+.bar p { margin: 0; }
+#done { color: #1d6b34; font-weight: 600; }
+#done.bad { color: #8a1c1c; }
+@media (max-width: 760px) { .fields { grid-template-columns: 1fr; } }
+
+/* Approvals */
+#status { margin: 0; font-weight: 600; }
+#status:empty { display: none; }
+#view { display: flex; flex-direction: column; gap: 10px; }
+#view[hidden] { display: none; }
+.sig-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sig-row .sig-preview-box { width: 240px; height: 80px; }
+#list td { padding: 6px 8px; }
+#list td:last-child { text-align: right; width: auto; }
+#list td:first-child { width: 100%; white-space: normal; }
+#list button { margin-left: 6px; padding: 5px 12px; }
+#note { margin: 8px 0 0; font-weight: 600; color: #1d6b34; }
+#note:empty, .card-head + .count:empty { display: none; }
+#note.bad { color: #8a1c1c; }
+#preview { width: 100%; height: 80vh; border: 0; }
+#lock-form { display: flex; align-items: flex-end; gap: 10px; width: 100%; max-width: 420px; margin: 40px auto; }
