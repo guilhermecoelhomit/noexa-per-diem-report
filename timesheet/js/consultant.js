@@ -24,6 +24,7 @@
     function header() {
       var out = {};
       FIELDS.forEach(function (f) { out[f] = $("f-" + f).value; });
+      out.correction = $("f-correction").checked;
       return out;
     }
     function dmy(iso) { return iso.slice(8) + "/" + iso.slice(5, 7) + "/" + iso.slice(0, 4); }
@@ -102,7 +103,7 @@
         var target = dir, allowed = target ? await folder.allowed(target, "readwrite") : false;
         var data = sheet.data(fields, month);
         var bytes = await pdf.build(o.PDFLib, o.fontkit, data);
-        var name = sheet.fileName(data.consultant, data.year, data.month);
+        var name = sheet.fileName(data.consultant, data.year, data.month, data.correction);
         var written = null;
         if (allowed) {
           try { written = await folder.writeNew(target, name, bytes); } catch (e) { /* said below */ }
@@ -132,6 +133,8 @@
         node.value = store.get(f) || node.defaultValue;
         node.addEventListener("input", function () { store.set(f, node.value); message(""); refresh(); });
       });
+      // a correction is said for one month, each time
+      ["month", "year"].forEach(function (id) { $(id).addEventListener("change", function () { $("f-correction").checked = false; }); });
       $("month").addEventListener("change", select);
       $("year").addEventListener("change", select);
       $("btn-fill").addEventListener("click", function () { sheet.fill(current); typed = true; render(); });

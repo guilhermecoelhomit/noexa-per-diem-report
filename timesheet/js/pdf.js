@@ -35,7 +35,7 @@
     }
 
     ops.push({ t: "image", name: "logo", x: LOGO.x, y: LOGO.y, w: LOGO.w, h: LOGO.h });
-    text("TIMESHEET APPROVAL REQUEST [" + sheet.MONTHS[data.month - 1] + " / " + data.year + "]",
+    text("TIMESHEET APPROVAL REQUEST [" + sheet.MONTHS[data.month - 1] + " / " + data.year + "]" + (data.correction ? " - CORRECTION" : ""),
       X0, 90, W, { size: 14, bold: true, color: PURPLE, center: true });
     rect(X0, 98, W, 1, PURPLE);
 

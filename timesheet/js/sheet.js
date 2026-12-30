@@ -69,6 +69,7 @@
     HEADER.forEach(function (h) { out[h[0]] = String(header[h[0]] || "").trim(); });
     out.date = calendar.lastBusinessDay(sheet.year, sheet.month);
     out.total = total(sheet);
+    if (header.correction) out.correction = true;
     out.rows = sheet.rows.map(function (r) {
       return { day: r.day, date: r.date, weekday: r.weekday, kind: r.kind,
         hours: hoursText(parseHours(r.hours) || 0), activity: r.activity.trim() };
@@ -76,9 +77,9 @@
     return out;
   }
 
-  function fileName(consultant, year, month) {
+  function fileName(consultant, year, month, correction) {
     var name = String(consultant).replace(/[\\\/:*?"<>|\u0000-\u001f]/g, "").replace(/\s+/g, " ").trim();
-    return "Timesheet - " + name.slice(0, 80) + " - " + year + "-" + ("0" + month).slice(-2) + ".pdf";
+    return "Timesheet - " + name.slice(0, 80) + " - " + year + "-" + ("0" + month).slice(-2) + (correction ? " - Correction" : "") + ".pdf";
   }
 
   function email(consultant, year, month) {

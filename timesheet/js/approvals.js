@@ -49,6 +49,17 @@
     return keys;
   }
 
+  // a correction takes the place of what came before it, for the same consultant, month, customer and project
+  function latest(list) {
+    function key(d) { return JSON.stringify([d.consultant, d.year, d.month, d.customer, d.project]); }
+    return list.filter(function (item) {
+      return !list.some(function (other) {
+        return other !== item && other.data.correction && key(other.data) === key(item.data) &&
+          (other.modified > item.modified || (other.modified === item.modified && !item.data.correction));
+      });
+    });
+  }
+
   // -> the timesheets of the folder still to be approved, by name
   async function pending(PDFLib, dir) {
     var list = [], done = await approvedSheets(PDFLib, dir);
@@ -61,11 +72,12 @@
         }
       } catch (e) { /* not one of ours, or not readable */ }
     }
-    return list.sort(function (a, b) { return a.name.localeCompare(b.name); });
+    return latest(list).sort(function (a, b) { return a.name.localeCompare(b.name); });
   }
 
   function create(o) {
     var doc = o.document, win = o.window, PDFLib = o.PDFLib, store = o.memory || memory.create(win);
+    var ask = o.confirm || function (text) { return win.confirm(text); };
     var openUrl = o.open || function (url) { win.location.href = url; };
     var dir = null, found = [], dropped = [], items = [], shown = null, work = Promise.resolve();
     function $(id) { return doc.getElementById(id); }
@@ -100,6 +112,7 @@
         var tr = make("tr", body), d = item.data;
         var who = make("td", tr, { textContent: d.consultant });
         make("div", who, { className: "count", textContent: item.name + (item.modified ? " · " + new Date(item.modified).toLocaleDateString("pt-PT") : "") });
+        if (d.correction) make("span", who, { className: "tag", textContent: "Correction" });
         make("td", tr, { textContent: sheet.MONTHS[d.month - 1] + " " + d.year });
         make("td", tr, { textContent: d.total });
         var actions = make("td", tr);
@@ -107,6 +120,8 @@
         if (item.signed) {
           make("button", actions, { type: "button", className: "primary", textContent: "Email Finance" })
             .addEventListener("click", function () { queue(function () { return email(item); }); });
+          make("button", actions, { type: "button", textContent: "Undo approval" })
+            .addEventListener("click", function () { queue(function () { return undo(item); }); });
         } else {
           make("button", actions, { type: "button", className: "primary", textContent: "Approve", disabled: !signed,
             title: signed ? "" : "Upload your signature first" }).addEventListener("click", function () { approve(i); });
@@ -203,8 +218,8 @@
           try {
             if (!(await folder.allowed(dir, "readwrite"))) throw new Error("denied");
             var done = await dir.getDirectoryHandle(DONE, { create: true });
-            item.name = await folder.writeNew(done, item.name, signed);
-            note("✓ Approved and saved to " + DONE + ": " + item.name);
+            item.savedAs = await folder.writeNew(done, item.name, signed);
+            note("✓ Approved and saved to " + DONE + ": " + item.savedAs);
           } catch (e) {
             note("Could not save to " + DONE + ". Nothing was approved: try again.", true);
             return;
@@ -219,8 +234,25 @@
       });
     }
 
+    // takes back an approval of this visit; an email already sent cannot be taken back
+    async function undo(item) {
+      if (!item.signed || !ask("Undo this approval? An email already sent stays sent.")) return;
+      if (item.inFolder) {
+        try {
+          if (!(await folder.allowed(dir, "readwrite"))) throw new Error("denied");
+          await (await dir.getDirectoryHandle(DONE)).removeEntry(item.savedAs);
+        } catch (e) {
+          if (!e || e.name !== "NotFoundError") return note("The approved file could not be removed. Nothing was undone.", true);
+        }
+      }
+      item.signed = item.savedAs = null;
+      clearPreview();
+      note(item.inFolder ? "Approval undone." : "Approval undone. Delete the downloaded copy yourself.");
+      render();
+    }
+
     async function email(item) {
-      await folder.save(win, item.signed, item.name);
+      await folder.save(win, item.signed, item.savedAs || item.name);
       var mail = sheet.email(item.data.consultant, item.data.year, item.data.month);
       openUrl("mailto:" + mail.to + "?subject=" + encodeURIComponent(mail.subject) +
         "&body=" + encodeURIComponent(mail.body.replace(/\n/g, "\r\n")));

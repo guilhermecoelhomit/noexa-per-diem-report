@@ -48,3 +48,7 @@ input::placeholder { color: #b4b1bb; }
 
 /* a narrow window: the header wraps instead of losing its links off screen */
 @media (max-width: 900px) { .topbar { height: auto; min-height: 52px; flex-wrap: wrap; padding: 8px 16px; row-gap: 6px; } .topbar .period { margin-left: 0; } body.ts main { padding: 12px; } }
+
+/* the tick beside Generate */
+.bar .fix { flex-direction: row; align-items: center; gap: 6px; flex: none; font-size: .9rem; }
+.tag { display: inline-block; margin-left: 8px; padding: 0 8px; border-radius: 999px; background: #fff0d6; color: #8a5300; font-size: .75rem; font-weight: 700; }
