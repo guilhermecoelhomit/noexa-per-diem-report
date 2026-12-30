@@ -10,7 +10,7 @@
   var MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September",
     "October", "November", "December"];
   var HEADER = [["customer", "Customer"], ["project", "Project"], ["consultant", "Consultant"],
-    ["representative", "Representative"], ["position", "Position"], ["manager", "NoeXa manager"]];
+    ["representative", "Representative"], ["position", "Position"], ["manager", "NoeXa Representative"]];
 
   function create(year, month) {
     var rows = calendar.month(year, month).map(function (d) {

@@ -82,6 +82,7 @@
       if (image) $("sig-img").src = image;
       $("sig-none").hidden = !!image;
       $("btn-sig-delete").hidden = !image;
+      $("btn-sig").textContent = image ? "Change signature" : "Upload signature";
     }
 
     function clearPreview() {

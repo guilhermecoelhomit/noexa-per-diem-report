@@ -131,7 +131,7 @@
       $("year").value = String(now);
       FIELDS.forEach(function (f) {
         var node = $("f-" + f);
-        node.value = store.get(f) || "";
+        node.value = store.get(f) || node.defaultValue;
         node.addEventListener("input", function () { store.set(f, node.value); message(""); refresh(); });
       });
       $("month").addEventListener("change", select);
