@@ -19,7 +19,7 @@
         mark = doc.createElement("span");
         mark.className = "pending-badge";
         mark.style.cssText = "display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;" +
-          "box-sizing:border-box;height:20px;min-width:20px;margin:-2px 0 0 8px;padding:0 5px;border-radius:999px;" +
+          "box-sizing:border-box;height:20px;min-width:20px;margin:0 0 0 8px;position:relative;top:-2px;padding:0 5px;border-radius:999px;" +
           "background:#c62828;color:#fff;font-size:12px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums";
         target.appendChild(mark);
       }
