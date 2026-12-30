@@ -58,6 +58,9 @@
       return parseHours(row.hours) === null;
     });
     if (bad.length) out.push("Hours missing or invalid on day " + bad.map(function (r) { return r.day; }).join(", ") + ".");
+    // from one hour (two halves) a day says what was done; a day off needs no words
+    var silent = sheet.rows.filter(function (row) { return parseHours(row.hours) >= 2 && !row.activity.trim(); });
+    if (silent.length) out.push("Activities description is missing on day " + silent.map(function (r) { return r.day; }).join(", ") + ".");
     return out;
   }
 
